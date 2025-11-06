@@ -16,11 +16,17 @@ from dbt_mcp.config.headers import (
 )
 from dbt_mcp.oauth.context_manager import DbtPlatformContextManager
 from dbt_mcp.oauth.dbt_platform import DbtPlatformContext
-from dbt_mcp.oauth.login import login
-from dbt_mcp.oauth.token_provider import (
-    OAuthTokenProvider,
-    StaticTokenProvider,
-)
+# PATCH: Only import OAuth/login if needed
+try:
+    from dbt_mcp.oauth.login import login
+    from dbt_mcp.oauth.token_provider import (
+        OAuthTokenProvider,
+        StaticTokenProvider,
+    )
+except ImportError:
+    login = None
+    OAuthTokenProvider = None
+    StaticTokenProvider = None
 from dbt_mcp.tools.tool_names import ToolName
 
 logger = logging.getLogger(__name__)
@@ -199,8 +205,24 @@ async def get_dbt_platform_context(
     dbt_platform_url: str,
     dbt_platform_context_manager: DbtPlatformContextManager,
 ) -> DbtPlatformContext:
-    # Some MCP hosts (Claude Desktop) tend to run multiple MCP servers instances.
-    # We need to lock so that only one can run the oauth flow.
+    # PATCH: If only dbt Core settings are present, skip OAuth/login
+    import os
+    dbt_host = os.environ.get("DBT_HOST")
+    dbt_token = os.environ.get("DBT_TOKEN")
+    if not dbt_host and not dbt_token:
+        # Assume local dbt Core, return a dummy context with required attributes
+        class DummyContext:
+            account_id = None
+            host_prefix = None
+            dev_environment = None
+            prod_environment = None
+            decoded_access_token = None
+            user_id = None
+            dbt_user_id = None
+            dbt_account_id = None
+            dbt_token = None
+        return DummyContext()
+    # Otherwise, proceed with normal OAuth/login
     with FileLock(dbt_user_dir / "mcp.lock"):
         dbt_ctx = dbt_platform_context_manager.read_context()
         if (
@@ -214,7 +236,6 @@ async def get_dbt_platform_context(
             > time.time() + 120  # 2 minutes buffer
         ):
             return dbt_ctx
-        # Find an available port for the local OAuth redirect server
         selected_port = _find_available_port(start_port=OAUTH_REDIRECT_STARTING_PORT)
         return await login(
             dbt_platform_url=dbt_platform_url,
@@ -227,7 +248,11 @@ def get_dbt_host(
     settings: DbtMcpSettings, dbt_platform_context: DbtPlatformContext
 ) -> str:
     actual_host = settings.actual_host
+    # PATCH: If running in dbt Core (local) mode, skip DBT_HOST check
     if not actual_host:
+        # If DBT_PROJECT_DIR is set and DBT_HOST is not, assume local dbt Core and skip host check
+        if settings.dbt_project_dir and not settings.dbt_host:
+            return None
         raise ValueError("DBT_HOST is a required environment variable")
     host_prefix_with_period = f"{dbt_platform_context.host_prefix}."
     if not actual_host.startswith(host_prefix_with_period):

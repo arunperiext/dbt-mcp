@@ -1,27 +1,24 @@
+
+# from dotenv import load_dotenv
+# load_dotenv()
+
+
+
 import asyncio
 import json
-from time import time
-
-from openai import OpenAI
-from openai.types.responses.response_input_param import FunctionCallOutput
-from openai.types.responses.response_output_message import ResponseOutputMessage
-
 from client.tools import get_tools
 from dbt_mcp.config.config import load_config
 from dbt_mcp.mcp.server import create_dbt_mcp
 
-LLM_MODEL = "gpt-4o-mini"
 TOOL_RESPONSE_TRUNCATION = 100  # set to None for no truncation
-
-llm_client = OpenAI()
 config = load_config()
-messages = []
+
 
 
 async def main():
     dbt_mcp = await create_dbt_mcp(config)
-    user_role = "user"
     available_tools = await get_tools(dbt_mcp)
+    tool_map = {t['name']: t for t in available_tools}
     tools_str = "\n".join(
         [
             f"- {t['name']}({', '.join(t['parameters']['properties'].keys())})"
@@ -29,66 +26,47 @@ async def main():
         ]
     )
     print(f"Available tools:\n{tools_str}")
+    print("Type the tool name and arguments as JSON. Example: run(\"my_model\", false, null)")
     while True:
-        user_input = input(f"{user_role} > ")
-        messages.append({"role": user_role, "content": user_input})
-        response_output = None
-        tool_call_error = None
-        while (
-            response_output is None
-            or response_output.type == "function_call"
-            or tool_call_error is not None
-        ):
-            tool_call_error = None
-            response = llm_client.responses.create(
-                model=LLM_MODEL,
-                input=messages,
-                tools=available_tools,
-                parallel_tool_calls=False,
-            )
-            response_output = response.output[0]
-            if isinstance(response_output, ResponseOutputMessage):
-                print(f"{response_output.role} > {response_output.content[0].text}")
-            messages.append(response_output)
-            if response_output.type != "function_call":
-                continue
-            print(
-                f"Calling tool: {response_output.name} with arguments: {response_output.arguments}"
-            )
-            start_time = time()
+        user_input = input("user > ").strip()
+        if not user_input:
+            continue
+        if user_input.lower() in {"exit", "quit"}:
+            print("Exiting.")
+            break
+        # Parse tool name and arguments
+        if "(" not in user_input or not user_input.endswith(")"):
+            print("Invalid input. Use: tool_name(arg1, arg2, ...)")
+            continue
+        tool_name, arg_str = user_input.split("(", 1)
+        tool_name = tool_name.strip()
+        arg_str = arg_str[:-1]  # remove closing )
+        args = []
+        if arg_str.strip():
             try:
-                tool_response = await dbt_mcp.call_tool(
-                    response_output.name,
-                    json.loads(response_output.arguments),
-                )
+                # Wrap in [] to parse as JSON array
+                args = json.loads(f"[{arg_str}]")
             except Exception as e:
-                tool_call_error = e
-                print(f"Error calling tool: {e}")
-                messages.append(
-                    FunctionCallOutput(
-                        type="function_call_output",
-                        call_id=response_output.call_id,
-                        output=str(e),
-                    )
-                )
+                print(f"Error parsing arguments: {e}")
                 continue
-            tool_response_str = str(tool_response)
-            print(
-                f"Tool responded in {time() - start_time} seconds: "
-                + (
-                    f"{tool_response_str[:TOOL_RESPONSE_TRUNCATION]} [TRUNCATED]..."
-                    if TOOL_RESPONSE_TRUNCATION
-                    and len(tool_response_str) > TOOL_RESPONSE_TRUNCATION
-                    else tool_response_str
-                )
-            )
-            messages.append(
-                FunctionCallOutput(
-                    type="function_call_output",
-                    call_id=response_output.call_id,
-                    output=str(tool_response),
-                )
-            )
+        if tool_name not in tool_map:
+            print(f"Unknown tool: {tool_name}")
+            continue
+        tool = tool_map[tool_name]
+        param_names = list(tool['parameters']['properties'].keys())
+        if len(args) != len(param_names):
+            print(f"{tool_name} expects {len(param_names)} arguments: {param_names}")
+            continue
+        params = dict(zip(param_names, args))
+        try:
+            result = await dbt_mcp.call_tool(tool_name, params)
+            result_str = str(result)
+            if TOOL_RESPONSE_TRUNCATION and len(result_str) > TOOL_RESPONSE_TRUNCATION:
+                print(result_str[:TOOL_RESPONSE_TRUNCATION] + " [TRUNCATED]...")
+            else:
+                print(result_str)
+        except Exception as e:
+            print(f"Error calling tool: {e}")
 
 
 if __name__ == "__main__":

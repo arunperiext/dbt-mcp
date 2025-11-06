@@ -1,0 +1,32 @@
+version: 2
+
+sources:
+
+  - name: aurora_customer
+    database: PHC__DP__CUSTOMER__PROD
+    schema: PROVISION
+    tables:
+      - name: CUSTOMER
+      - name: CUSTOMER_SPECIALTY
+      - name: SPECIALTY
+      - name: CUSTOMER_PHYSICAL_ADDRESS
+      - name: CUSTOMER_COMMUNICATION_CHANNEL
+      - name: CUSTOMER_IDENTIFIER
+      - name: CUSTOMER_AFFILIATION
+      - name: CUSTOMER_TYPE
+  - name: aurora_consent
+    database: PHC__DP__CONSENT__PROD
+    schema: PROVISION
+    tables:
+      - name: CONSENT
+      - name: CONSENT_IDENTITY_ALIAS
+  - name: aurora_newsletter
+    database: PHC__DP__NEWSLETTER__PROD
+    schema: PROVISION
+    tables:
+      - name: CAMPAIGN_ANALYSIS_NEWSLETTER_EMAIL_ACTIVITY
+      - name: NEWSLETTER_SEND
+      - name: NEWSLETTER_OPEN
+      - name: NEWSLETTER_CLICK
+      - name: NEWSLETTER_BOUNCE
+  

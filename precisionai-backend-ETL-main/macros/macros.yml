@@ -1,0 +1,33 @@
+version: 2
+
+macros:
+  - name: filter_countries
+    description: macro used to filter table for specified countries
+    arguments:
+      - name: countries
+        type: list
+        description: List of countries
+      - name: column_prefix
+        type: string
+        description: alias of the table
+      - name: column_name
+        type: string
+        description: name of the column containing country codes
+  - name: inclause
+    description: macro used to enumerate all elements in a list for 'IN' clause
+    arguments:
+      - name: list_to_inclause
+        type: list
+        description: list of the values we want to enumerate
+  - name: map_values
+    description: macro used to replace values in a column according to provided dictionary
+    arguments:
+      - name: dictionary
+        type: dict[string, string]
+        description: mapping of the form key - value to be replaced, value - desired value
+      - name: column
+        type: string
+        description: name of the column in which to replace values
+      - name: column_prefix
+        type: string
+        description: alias of the table

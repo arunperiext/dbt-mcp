@@ -1,0 +1,14 @@
+version: 2
+
+models:
+  - name: int_union__customer
+    description: Unions Customer (HCP and HCO) information data from all sources. Among other it contains names, email, specialties, type, veeva crm id and address. 
+    columns:
+      - name: customer_pk
+        tests:
+          - unique
+          - not_null
+  - name: int_union__newsletter
+    description: Unions Newsletter data from all sources. Among other it contains email subject, journey_id, newsletter activity status, created and published date
+  - name: int_union__consent
+    description: Unions Consent data from all sources. Among other it contains consent record type, consent opt type and other consent-related columns.

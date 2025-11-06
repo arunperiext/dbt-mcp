@@ -1,0 +1,21 @@
+{% set channel = "'EVENTS'" %}
+
+SELECT DISTINCT
+    eng.ENGAGEMENT_ID AS EVENT_ID,
+    eng.ACCOUNT_KEY AS CUSTOMER_PK,
+    eng.SYS_TENANT AS COUNTRY_CODE,
+    eng.ENGAGEMENT_DATE AS EVENT_START_DATE, 
+    eng.ENGAGEMENT_STATUS AS EVENT_STATUS,
+    NULL AS NAME,
+    NULL AS SCOPE,
+    NULL AS CITY,
+    NULL AS TYPE,
+    NULL AS SUBTYPE,
+    NULL AS MODE,
+    CURRENT_TIMESTAMP() AS SYS_MODIFIED_TS
+FROM 
+    {{ source('c360_engagement', 'ENGAGEMENT_C360') }} AS eng
+WHERE 
+    {{ filter_countries(var('c360_countries'), 'eng', 'SYS_TENANT') }}
+    AND eng.CHANNEL = {{ channel }}
+    AND eng.ACCOUNT_KEY IS NOT NULL

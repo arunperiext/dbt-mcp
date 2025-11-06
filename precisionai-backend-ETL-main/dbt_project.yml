@@ -1,0 +1,69 @@
+
+name: 'backend_etl'
+version: '1.0.0'
+config-version: 2
+
+# This setting configures which "profile" dbt uses for this project.
+profile: 'precision_ai'
+
+# file paths
+# The `model-paths` config, for example, states that models in this project can be
+# found in the "models/" directory
+model-paths: ["models"]
+analysis-paths: ["analyses"]
+test-paths: ["tests"]
+seed-paths: ["seeds"]
+macro-paths: ["macros"]
+snapshot-paths: ["snapshots"]
+
+target-path: "target"  # directory which will store compiled SQL files
+clean-targets:         # directories to be removed by `dbt clean`
+  - "target"
+  - "dbt_packages"
+
+flags:
+  send_anonymous_usage_stats: False
+  use_colors: True
+
+# variables
+vars:
+  region: "{{ env_var('REGION') }}"
+  countries: {
+    "eu": ["FR", "GB", "IT", "DK", "NO", "SE", "FI", "CH", "ES", "NL", "BE", "TR", "PL", "AT", "LV", "EE", "LT", "PT", "SA", "AE", "KW", "BH", "OM", "QA", "EG", "JO", "LB", "IQ", "LY", "SD", "YE", "SY", "DZ", "MA", "TN", "PT", "IL", "IE", "LU", "AL", "AM", "BA", "BG", "BJ", "BW", "BY", "CI", "CM", "CZ", "ET", "GA", "GE", "GH", "GR", "HR", "HU", "KE", "KZ", "MC", "MK", "ML", "MU", "NA", "NG", "RO", "RS", "SI", "SK", "SN", "UA", "UZ", "ZA"],
+    "us": ["CA", "US", "MX"],
+    "ap": ["JP", "AU", "HK", "IN", "ID", "MY", "NZ", "PH", "KR", "SG", "TW", "TH", "VN", "AU"]
+  }
+  dbt_env: "{{ env_var('DBT_ENV') }}"
+
+
+# lists of countries using source other than default (Aurora) 
+# for each topic: customer, rep mapping etc. 
+  countries_alt_rep_mapping_src: ["DE", "FR", "ES"]
+  countries_alt_customer_src: ["DE"]
+
+# do we need this? 
+# might need this if a source other than aurora becomes multiple-country
+  c360_countries: ["DE"]
+
+
+# TODO: add materialization config when decided  
+models:
+  backend_etl:
+    +persist_docs:
+      relation: true
+      columns: true
+    staging:
+      +materialized: view
+    intermediate:
+      union:
+        +materialized: view
+
+# seeds:
+#     +persist_docs:
+#       relation: true
+#       columns: true
+
+# data tests config
+
+data_tests:
+  +severity: warn

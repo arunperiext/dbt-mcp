@@ -1,0 +1,50 @@
+version: 2
+models:
+  - name: stg_c360__customer
+    description: Customer (HCP only) basic information from Customer 360 for DE. Currently includes name, last name, country and specialty (primary and secondary). Will be expanded in the future. 
+    columns:
+      - name: customer_pk
+        data_tests:
+          - unique
+          - not_null
+  - name: stg_c360__newsletter
+    description: Newsletter information from Customer 360 for DE.
+      Currently includes newsletter email subject, journey_id, newsletter activity status, created and published date.
+    columns:
+      - name: newsletter_send_pk
+        data_tests:
+          - unique:
+              config:
+                error_if: ">1000"
+          - not_null:
+              config:
+                severity: error
+  - name: stg_c360__segmentation
+    description: Customer product segmentation information from Customer 360 for DE. Maps the customer-product relationship. Contains columns related to product-related customer behaviour such as adoption, prescription goal.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          combination_of_columns:
+            - customer_pk
+            - product_key
+  - name: stg_c360__event
+    description: Customer past interaction - event information from Customer 360 for DE. Contains columns such as event date or status of attendee. 
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          combination_of_columns:
+            - customer_pk
+            - event_id
+  - name: stg_c360__call
+    description: Customer past interaction - call information from Customer 360 for DE. Contains columns such as call date, status, type. 
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          combination_of_columns:
+            - customer_pk
+            - call_id
+  - name: stg_c360__consent
+    description: Consent information from Customer 360 for DE. It includes consent record type, consent opt type and other consent-related columns.
+    columns:
+      - name: veeva_id
+        data_tests:
+          - not_null:
+              config:
+                severity: error

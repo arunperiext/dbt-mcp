@@ -1,0 +1,19 @@
+sources:
+
+  - name: c360_customer
+    database: PHC__AP__C360__PROD
+    schema: PROVISION
+    tables:
+      - name: CUSTOMER_UNIVERSE_C360
+      - name: CUSTOMER_PRODUCT_SEGMENTATION_C360
+  - name: c360_engagement
+    database: PHC__AP__C360__PROD
+    schema: PROVISION
+    tables:
+      - name: ENGAGEMENT_C360
+      - name: NEWSLETTER_CONTENT_C360
+  - name: c360_consent
+    database: PHC__AP__C360__PROD
+    schema: PROVISION
+    tables:
+      - name: CONSENT_C360

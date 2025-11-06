@@ -1,0 +1,14 @@
+
+# exclude dbt compiled files
+target/compiled
+target/run
+
+# exclude dbt docs files
+target/*.json
+target/*.html
+*.gpickle
+*.msgpack
+
+dbt_packages/
+logs/
+.user.yml

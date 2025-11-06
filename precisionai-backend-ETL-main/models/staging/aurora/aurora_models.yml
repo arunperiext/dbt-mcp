@@ -1,0 +1,69 @@
+version: 2
+
+models:
+  - name: stg_aurora__base_customer
+    config:
+      materialized: incremental
+    description: Customer (HCP and HCO) information from Aurora - names, email, specialties, type, veeva crm id.
+    columns:
+      - name: customer_pk
+        data_tests:
+          - unique:
+              config:
+                error_if: ">1000"
+          - not_null:
+              config:
+                severity: error
+  - name: stg_aurora__customer_parent
+    description: Customer - primary parent mapping from Aurora. Includes parent name and type. Currently includes parents for both HCPs and HCOs.
+    columns:
+      - name: customer_pk
+        data_tests:
+          - unique:
+              config:
+                error_if: ">1000"
+          - not_null:
+              config:
+                severity: error
+  - name: stg_aurora__customer_address
+    description: Customer - physical address mapping from Aurora. Includes city and state information for both HCPs and HCOs.
+    columns:
+      - name: customer_pk
+        data_tests:
+          - unique:
+              config:
+                error_if: ">1000"
+          - not_null:
+              config:
+                severity: error
+  - name: stg_aurora__customer
+    description: Combines information from base customer and customer address. Adds missing columns as null to be uniform with other sources. Normalizes gender and salutation values.
+    columns:
+      - name: customer_pk
+        data_tests:
+          - unique:
+              config:
+                error_if: ">1000"
+          - not_null:
+              config:
+                severity: error
+  - name: stg_aurora__newsletter
+    description: Newsletter information from Aurora.
+      Currently includes newsletter email subject, journey_id, newsletter activity status, created and published date.
+    columns:
+      - name: newsletter_send_pk
+        data_tests:
+          - unique:
+              config:
+                error_if: ">1000"
+          - not_null:
+              config:
+                severity: error
+  - name: stg_aurora__consent
+    description: Consent information from Aurora. It includes consent record type, consent opt type and other consent-related columns.
+    columns:
+      - name: veeva_id
+        data_tests:
+          - not_null:
+              config:
+                severity: error

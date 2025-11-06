@@ -1,0 +1,39 @@
+# MCP Server & dbt Core Integration: Steps & Findings
+
+## 1. Initial Setup
+- Cloned the repo and explored the architecture.
+- Created and activated a Python virtual environment (`.venv`).
+- Installed dependencies with `pip install .` and `pip install dbt-core`.
+- Unzipped the dbt project into the workspace.
+
+## 2. Environment Configuration
+- Copied `.env.example` to `.env`.
+- For dbt Core, set only:
+  - `DBT_PROJECT_DIR=/workspaces/dbt-mcp/precisionai-backend-ETL-main`
+  - `DBT_PATH=/workspaces/dbt-mcp/.venv/bin/dbt`
+- Commented out all dbt Cloud and OAuth-related variables.
+
+## 3. MCP Server & Client
+- Started the MCP server with `dbt-mcp` or `python -m dbt_mcp.main`.
+- Used the client with `PYTHONPATH=src python -m src.client.main`.
+- Initially, the client required OpenAI API key for LLM features.
+- Refactored the client to remove OpenAI dependency and allow direct tool invocation.
+
+## 4. Authentication & OAuth Issues
+- MCP server and tools still required OAuth context, even for dbt Core.
+- Patched code to bypass authentication and DBT_HOST checks for local usage.
+- Encountered further errors: tools still expected OAuth context or access token.
+
+## 5. dbt CLI Fallback
+- Used dbt CLI directly for parsing, listing, and compiling models.
+- Set dummy values for Snowflake profile and required env vars to avoid connection errors.
+- Installed `dbt-snowflake` adapter to allow parsing without a real Snowflake connection.
+
+## 6. Key Findings
+- MCP server is tightly coupled to OAuth/Cloud context, even for dbt Core tools.
+- Direct dbt CLI usage is the most reliable way to inspect model metadata without a database connection.
+- Further decoupling or patching is needed for pure local dbt Core workflows via MCP.
+
+## 7. Next Steps
+- For pure local workflows, use dbt CLI.
+- For MCP server integration, deeper code changes are needed to fully bypass OAuth and Cloud checks for dbt Core.
